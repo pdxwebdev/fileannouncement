@@ -1339,6 +1339,28 @@ class PublicYdaPendingHandler(BaseHandler):
             "pending_yda": (out_raw + wyda_raw) / 1e18,
         }
 
+    async def _mempool_yda(self, address):
+        """Unconfirmed YDA outputs to *address* still waiting in the mempool."""
+        if not address:
+            return 0.0
+        total = 0.0
+        try:
+            cursor = self.config.mongo.async_db.miner_transactions.find(
+                {"outputs.to": address}
+            )
+            async for txn in cursor:
+                tid = txn.get("id")
+                if tid and await self.config.mongo.async_db.blocks.find_one(
+                    {"transactions.id": tid}, {"_id": 1}
+                ):
+                    continue
+                for out in txn.get("outputs") or []:
+                    if isinstance(out, dict) and out.get("to") == address:
+                        total += float(out.get("value") or 0.0)
+        except Exception:
+            return 0.0
+        return total
+
     async def get(self):
         wallet = (self.get_query_argument("wallet", "") or "").strip()
         yda = (self.get_query_argument("yda", "") or "").strip()
@@ -1360,11 +1382,13 @@ class PublicYdaPendingHandler(BaseHandler):
             except Exception:
                 chain_ok = False
         onchain_yda = 0.0
+        mempool_yda = 0.0
         if yda:
             try:
                 onchain_yda = float(await self.config.BU.get_wallet_balance(yda))
             except Exception:
                 onchain_yda = 0.0
+            mempool_yda = await self._mempool_yda(yda)
         self.render_as_json(
             {
                 "ok": True,
@@ -1375,7 +1399,8 @@ class PublicYdaPendingHandler(BaseHandler):
                 "usdc_permit": round(permit_raw / 1e6, 6),
                 "wyda": round(state["wyda_raw"] / 1e18, 8),
                 "lp_rate": round(state["lp_rate"], 8),
-                "pending_yda": round(state["pending_yda"], 8),
+                "pending_yda": round(state["pending_yda"] + mempool_yda, 8),
+                "mempool_yda": round(mempool_yda, 8),
                 "onchain_yda": round(onchain_yda, 8),
             }
         )
