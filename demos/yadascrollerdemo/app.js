@@ -123,7 +123,7 @@
       "&yda=" + encodeURIComponent(identity.yadacoinAddress || "");
     let data = {};
     try {
-      const res = await fetch("/crypto-onramp/pending-yda?" + query, { credentials: "same-origin" });
+      const res = await fetch("/file-announcements/api/v1/public/yda-pending?" + query, { credentials: "same-origin" });
       data = await res.json();
     } catch (_) {
       data = {};

@@ -14,8 +14,10 @@ Full license terms: see LICENSE.txt in this repository.
 import asyncio
 import json
 import os
+import re
 import tempfile
 import time
+import urllib.request
 from urllib.parse import quote
 
 import tornado.web
@@ -58,6 +60,29 @@ for _orphan in os.listdir(_STREAM_TMP_DIR):
         pass
 
 DEMO_DIR = os.path.join(os.path.dirname(__file__), "demos", "yadascrollerdemo")
+
+# Public chain reads backing the demo balance card. These are public on-chain
+# addresses, not onramp credentials: USDC, YadaCoin, the bridge that pulls
+# permitted USDC, and the USDC/WYDA pool used for the pending quote.
+BASE_RPC = "https://base.rpc.blxrbdn.com"
+USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+WYDA = "0x1E9c172610b6251A1e3Bf916b9Ea47f506072651"
+BRIDGE = "0x762D33a4cc7cCd3102028eab25D1Fb73Beae5cB2"
+POOL = "0x7beCd9Bbe91DE47eD60da5DE70eb280f947Dd44B"
+POOL_RESERVE_USDC_SELECTOR = "0x5eb94d2a"
+POOL_RESERVE_WYDA_SELECTOR = "0x80cf21ce"
+
+
+def _base_eth_call(to, data):
+    body = json.dumps(
+        {"jsonrpc": "2.0", "id": 1, "method": "eth_call", "params": [{"to": to, "data": data}, "latest"]}
+    ).encode()
+    req = urllib.request.Request(BASE_RPC, data=body, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=12) as res:
+        payload = json.loads(res.read().decode() or "{}")
+    if payload.get("error"):
+        raise RuntimeError(str(payload["error"]))
+    return int(str(payload.get("result") or "0x0"), 16)
 
 
 def _evict_stream_cache():
@@ -1249,6 +1274,82 @@ class PublicOnlineHandler(BaseHandler):
                 )
         online = await _creator_reachable(self, username, signature or "")
         return self.render_as_json({"status": True, "online": online})
+
+
+class PublicYdaPendingHandler(BaseHandler):
+    """GET /file-announcements/api/v1/public/yda-pending
+
+    Reports arrived YDA and the YDA value of USDC the bridge is actually
+    permitted to pull (ERC20 allowance capped by balance) plus WYDA held.
+    Unswapped USDC without an outstanding permit is not pending.
+    """
+
+    def _chain_state(self, wallet):
+        owner = wallet[2:].lower().zfill(64)
+        usdc_raw = _base_eth_call(USDC, "0x70a08231" + owner)
+        wyda_raw = _base_eth_call(WYDA, "0x70a08231" + owner)
+        allowance_raw = _base_eth_call(
+            USDC, "0xdd62ed3e" + owner + BRIDGE[2:].lower().zfill(64)
+        )
+        pending_usdc_raw = min(usdc_raw, allowance_raw)
+        reserve_usdc = _base_eth_call(POOL, POOL_RESERVE_USDC_SELECTOR)
+        reserve_wyda = _base_eth_call(POOL, POOL_RESERVE_WYDA_SELECTOR)
+        out_raw = (
+            (reserve_wyda * pending_usdc_raw) // (reserve_usdc + pending_usdc_raw)
+            if pending_usdc_raw and reserve_usdc
+            else 0
+        )
+        lp_rate = (
+            (reserve_usdc / 1e6) / (reserve_wyda / 1e18)
+            if reserve_usdc and reserve_wyda
+            else 0.0
+        )
+        return {
+            "usdc_raw": usdc_raw,
+            "usdc_pending_raw": pending_usdc_raw,
+            "wyda_raw": wyda_raw,
+            "lp_rate": lp_rate,
+            "pending_yda": (out_raw + wyda_raw) / 1e18,
+        }
+
+    async def get(self):
+        wallet = (self.get_query_argument("wallet", "") or "").strip()
+        yda = (self.get_query_argument("yda", "") or "").strip()
+        state = {
+            "usdc_raw": 0,
+            "usdc_pending_raw": 0,
+            "wyda_raw": 0,
+            "lp_rate": 0.0,
+            "pending_yda": 0.0,
+        }
+        chain_ok = False
+        if re.fullmatch(r"0x[0-9a-fA-F]{40}", wallet):
+            try:
+                state = await asyncio.get_running_loop().run_in_executor(
+                    None, self._chain_state, wallet
+                )
+                chain_ok = True
+            except Exception:
+                chain_ok = False
+        onchain_yda = 0.0
+        if yda:
+            try:
+                onchain_yda = float(await self.config.BU.get_wallet_balance(yda))
+            except Exception:
+                onchain_yda = 0.0
+        self.render_as_json(
+            {
+                "ok": True,
+                "chain_ok": chain_ok,
+                "wallet": wallet,
+                "usdc": round(state["usdc_raw"] / 1e6, 6),
+                "usdc_pending": round(state["usdc_pending_raw"] / 1e6, 6),
+                "wyda": round(state["wyda_raw"] / 1e18, 8),
+                "lp_rate": round(state["lp_rate"], 8),
+                "pending_yda": round(state["pending_yda"], 8),
+                "onchain_yda": round(onchain_yda, 8),
+            }
+        )
 
 
 class PublicBadgesHandler(BaseHandler):
@@ -2695,6 +2796,10 @@ HANDLERS = [
     (r"/file-announcements/api/v1/public/photos", PublicPhotoListHandler),
     (r"/file-announcements/api/v1/public/profile", PublicProfileHandler),
     (r"/file-announcements/api/v1/public/online", PublicOnlineHandler),
+    (
+        r"/file-announcements/api/v1/public/yda-pending",
+        PublicYdaPendingHandler,
+    ),
     (r"/file-announcements/api/v1/public/badges", PublicBadgesHandler),
     (r"/file-announcements/api/v1/public/me", PublicMeHandler),
     (
