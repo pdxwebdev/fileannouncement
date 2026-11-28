@@ -45,9 +45,39 @@ class TestYadaScrollerProfileNav(unittest.TestCase):
         self.assertIn("account.username", src)
         self.assertIn('location.hash = "#/me"', src)
 
+    def test_signin_returns_to_upload_only_from_the_publish_gate(self):
+        src = self._read("app.js")
+        self.assertIn('startsWith("#/publish")', src)
+        self.assertIn('await goPost("", true)', src)
+        self.assertIn('const name = signedIn || currentUsername();', src)
+        self.assertIn("function setRoute(hash, replace)", src)
+        self.assertIn('history.replaceState(history.state, "", hash);', src)
+        self.assertIn('composeSignin.addEventListener("click", () => {', src)
+        self.assertIn('location.hash = "#/publish";', src)
+
     def test_avatar_has_styles(self):
         css = self._read("styles.css")
         self.assertIn(".tabbar .tab-avatar", css)
         self.assertIn(".nav-avatar", css)
         self.assertNotIn("html.landing #nav-profile", css)
         self.assertIn("html.landing #nav-fyp", css)
+
+    def test_nav_has_no_balance_tab(self):
+        html = self._read("index.html")
+        self.assertNotIn('id="nav-balance"', html)
+        css = self._read("styles.css")
+        self.assertNotIn("#nav-balance", css)
+
+    def test_gifts_balance_opens_balance(self):
+        html = self._read("index.html")
+        self.assertIn('id="stat-gifts-btn"', html)
+        src = self._read("app.js")
+        self.assertIn('statGiftsBtn.addEventListener("click"', src)
+        self.assertIn('location.hash = "#/balance";', src)
+
+    def test_back_returns_to_the_previous_view_for_every_overlay(self):
+        src = self._read("app.js")
+        self.assertIn("function leaveOverlay() {", src)
+        self.assertIn('if (route.view !== "feed") {', src)
+        self.assertIn("history.back();", src)
+        self.assertNotIn('location.hash.startsWith("#/fund")', src)

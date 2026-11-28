@@ -73,7 +73,9 @@
           </p>
           <p class="profile-sub" id="profile-sub" hidden></p>
           <div class="stats">
-            <div><strong id="stat-gifts">—</strong><span>Gifts</span></div>
+            <button type="button" class="stat" id="stat-gifts-btn" aria-label="Gifts balance">
+              <strong id="stat-gifts">—</strong><span>Gifts</span>
+            </button>
             <div><strong id="stat-followers">—</strong><span>Followers</span></div>
             <div><strong id="stat-following">—</strong><span>Following</span></div>
             <button type="button" class="stat" id="stat-badges-btn" aria-label="Badges">
@@ -236,12 +238,23 @@
     <section id="fund" class="profile" hidden>
       <header class="profile-top">
         <button type="button" id="fund-back" aria-label="Back">‹</button>
-        <div class="profile-top-title">Post</div>
+        <div class="profile-top-title">Balance</div>
       </header>
       <div class="profile-scroll">
-        <article class="doc">
-          <h1>No funds to post</h1>
-          <p>You do not have any YDA to post. Get YDA before you can post content.</p>
+        <article class="doc balance">
+          <h1>Your YDA</h1>
+          <dl class="balance-list">
+            <div class="balance-row">
+              <dt>On-chain</dt>
+              <dd id="balance-onchain" aria-live="polite">—</dd>
+            </div>
+            <div class="balance-row">
+              <dt>Pending</dt>
+              <dd id="balance-pending" aria-live="polite">—</dd>
+            </div>
+          </dl>
+          <p id="balance-status" class="balance-status" role="status" aria-live="polite"></p>
+          <p id="balance-note" class="balance-note" hidden>Pending YDA is the value of the USDC and WYDA in your Base wallet at the current pool rate. It moves to On-chain when the payout arrives.</p>
           <p><a class="pill cta cta--coin" href="https://centeridentity.com/crypto-onramp">Get YDA</a></p>
         </article>
       </div>
@@ -405,7 +418,6 @@
       <a href="/kel-utilization">KEL utilization</a>
       <a href="/holders">Holders</a>
       <a href="https://bscscan.com/token/0xD84B7E8b295d9Fa9656527AC33Bf4F683aE7d2C4#transactions">Wrapped YadaCoin</a>
-      <a href="/unwrap">Unwrap</a>
     </nav>
   </aside>
   <script>

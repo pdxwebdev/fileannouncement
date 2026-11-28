@@ -72,6 +72,7 @@
   const profileTabVideos = document.getElementById("profile-tab-videos");
   const profileTabPhotos = document.getElementById("profile-tab-photos");
   const statGifts = document.getElementById("stat-gifts");
+  const statGiftsBtn = document.getElementById("stat-gifts-btn");
   const statFollowing = document.getElementById("stat-following");
   const statFollowers = document.getElementById("stat-followers");
   const statBadges = document.getElementById("stat-badges");
@@ -88,6 +89,79 @@
   const publishBack = document.getElementById("publish-back");
   const fundEl = document.getElementById("fund");
   const fundBack = document.getElementById("fund-back");
+  const balanceOnchainEl = document.getElementById("balance-onchain");
+  const balancePendingEl = document.getElementById("balance-pending");
+  const balanceStatusEl = document.getElementById("balance-status");
+  const balanceNoteEl = document.getElementById("balance-note");
+  let balanceTimer = 0;
+  let balanceGen = 0;
+
+  function formatYda(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return "—";
+    return n.toLocaleString(undefined, { maximumFractionDigits: 4 }) + " YDA";
+  }
+
+  function setBalanceStatus(text, kind) {
+    balanceStatusEl.textContent = text;
+    balanceStatusEl.className = "balance-status" + (kind ? " " + kind : "");
+  }
+
+  async function refreshBalance() {
+    const gen = ++balanceGen;
+    const identity = await requestExtensionIdentity(2000);
+    if (gen !== balanceGen) return;
+    if (!identity || !identity.baseAddress) {
+      balanceOnchainEl.textContent = "—";
+      balancePendingEl.textContent = "—";
+      balanceNoteEl.hidden = true;
+      setBalanceStatus("Open Yada Password to see your balance.");
+      return;
+    }
+    const query =
+      "wallet=" + encodeURIComponent(identity.baseAddress) +
+      "&yda=" + encodeURIComponent(identity.yadacoinAddress || "");
+    let data = {};
+    try {
+      const res = await fetch("/crypto-onramp/pending-yda?" + query, { credentials: "same-origin" });
+      data = await res.json();
+    } catch (_) {
+      data = {};
+    }
+    if (gen !== balanceGen) return;
+    const ok = !!data.ok && !!data.chain_ok;
+    const onchain = Number(data.onchain_yda) || 0;
+    const pending = Number(data.pending_yda) || 0;
+    balanceOnchainEl.textContent = ok || onchain ? formatYda(onchain) : "—";
+    balancePendingEl.textContent = ok ? formatYda(pending) : "—";
+    balanceNoteEl.hidden = !ok || pending <= 0;
+    if (!ok) {
+      setBalanceStatus("Balance is unavailable right now. Retrying.");
+    } else if (pending > 0) {
+      setBalanceStatus(
+        onchain > 0
+          ? "More YDA is on the way. It usually arrives within a few minutes."
+          : "Your YDA is on the way. It usually arrives within a few minutes.",
+        "ok"
+      );
+    } else if (onchain > 0) {
+      setBalanceStatus("");
+    } else {
+      setBalanceStatus("You do not have any YDA yet. Buy YDA to post.");
+    }
+  }
+
+  function startBalance() {
+    stopBalance();
+    void refreshBalance();
+    balanceTimer = window.setInterval(() => void refreshBalance(), 15000);
+  }
+
+  function stopBalance() {
+    if (balanceTimer) window.clearInterval(balanceTimer);
+    balanceTimer = 0;
+    balanceGen++;
+  }
   const extStatus = document.getElementById("ext-status");
   const extRefresh = document.getElementById("ext-refresh");
   const installStep = document.getElementById("install-step");
@@ -2047,21 +2121,6 @@
     await mountOnramp(address);
   }
 
-  async function notePendingUnwrap() {
-    const client = clientIdentity();
-    if (!client) return;
-    let data = {};
-    try {
-      const res = await fetch("/crypto-onramp/unwrap-done?wallet=" + encodeURIComponent(client.address));
-      data = await res.json();
-    } catch (_) {
-      return;
-    }
-    if (!data.unwrap) return;
-    const pay = data.unwrap.yadacoin_address || "your Yadacoin address";
-    showStatus("Unwrap pending. Native YDA is sent manually to " + pay + ".", 0);
-  }
-
   async function submitCompose(e) {
     e.preventDefault();
     if (composeBusy || composeLocked) return;
@@ -2559,7 +2618,7 @@
     });
     if (buyNote) {
       buyNote.textContent = done.successful
-        ? "The purchase is on the way. Approve the swap, then unwrap, so YDA can be paid."
+        ? "Purchase complete. Your YDA is on the way. Track it in your balance."
         : "Card checkout did not finish.";
     }
   }
@@ -2946,7 +3005,7 @@
     if (path === "/upload" || path === "upload") {
       return { view: "upload", type: params.get("type") || "" };
     }
-    if (path === "/fund" || path === "fund") {
+    if (path === "/fund" || path === "fund" || path === "/balance" || path === "balance") {
       return { view: "fund" };
     }
     if (path === "/publish" || path === "publish") {
@@ -3643,8 +3702,22 @@
     });
   }
 
+  function profileIsMine(profile) {
+    if (profile && profile.is_me) return true;
+    const client = clientIdentity();
+    const mine = String((client && client.username) || "")
+      .trim()
+      .replace(/^@/, "")
+      .toLowerCase();
+    const shown = String((profile && profile.username) || "")
+      .trim()
+      .toLowerCase();
+    return !!mine && mine === shown;
+  }
+
   function renderProfile(profile) {
     currentProfile = profile || null;
+    const mine = profileIsMine(profile);
     const split = splitProfileMedia(profile);
     profileVideos = split.videos;
     profilePhotos = split.photos;
@@ -3664,7 +3737,7 @@
       profile && profile.username,
       profileAvatarSrc(profile)
     );
-    if (profile && profile.is_me) paintNavAvatar(profile, profile.username);
+    if (mine) paintNavAvatar(profile, profile && profile.username);
     applyProfileLive(profile);
     if (profile && profile.username) {
       profileSub.hidden = true;
@@ -3673,8 +3746,8 @@
       profileSub.hidden = false;
       profileSub.textContent = "No identity announcement";
     }
-    profileActions.hidden = !(profile && profile.is_me);
-    if (profile && profile.is_me && parseRoute().view === "profile") {
+    profileActions.hidden = !mine;
+    if (mine && parseRoute().view === "profile") {
       navProfile.classList.add("active");
     }
     statGifts.textContent = formatGifts(profile && profile.gifts);
@@ -3754,6 +3827,7 @@
     publishEl.hidden = viewName !== "publish";
     if (viewName === "publish") void checkExtensionSetup();
     if (fundEl) fundEl.hidden = viewName !== "fund";
+    if (viewName !== "fund") stopBalance();
     uploadEl.hidden = viewName !== "upload";
     navFyp.classList.toggle("active", onFeed);
     navUpload.classList.toggle("active", viewName === "upload" || viewName === "fund");
@@ -3792,9 +3866,7 @@
         openCompose();
       });
     } else if (viewName === "fund") {
-      ensurePostAllowed().then((ok) => {
-        if (ok && clientIdentity() && parseRoute().view === "fund") openUpload("");
-      });
+      startBalance();
     }
     else {
       if (composeBusy) abortComposeUpload();
@@ -3825,6 +3897,15 @@
         return;
       }
       if (data.authenticated !== true) {
+        const client = clientIdentity();
+        const username = String((client && client.username) || "")
+          .trim()
+          .replace(/^@/, "");
+        const hash = username ? `#/@${encodeURIComponent(username)}` : "";
+        if (hash && (location.hash || "") !== hash) {
+          setRoute(hash, true);
+          return;
+        }
         showOwnGate();
         return;
       }
@@ -3848,16 +3929,9 @@
   }
 
   function leaveOverlay() {
-    if (parseRoute().view === "upload") abortComposeUpload();
-    if (
-      location.hash.startsWith("#/profile") ||
-      location.hash.startsWith("#/@") ||
-      location.hash.startsWith("#/badges") ||
-      location.hash.startsWith("#/publish") ||
-      location.hash.startsWith("#/fund") ||
-      location.hash.startsWith("#/upload") ||
-      location.hash === "#/me"
-    ) {
+    const route = parseRoute();
+    if (route.view === "upload") abortComposeUpload();
+    if (route.view !== "feed") {
       history.back();
       return;
     }
@@ -3887,6 +3961,9 @@
   statBadgesBtn.addEventListener("click", () => {
     location.hash = badgesHash(parseRoute(), "");
   });
+  statGiftsBtn.addEventListener("click", () => {
+    location.hash = "#/balance";
+  });
   publishBack.addEventListener("click", leaveOverlay);
   function activeItem() {
     if (!playerEl.hidden && playerItem) return playerItem;
@@ -3897,41 +3974,57 @@
   playerBack.addEventListener("click", closePlayer);
   railGift.addEventListener("click", () => openGift(activeItem()));
   railReport.addEventListener("click", () => openReport(activeItem()));
-  async function ensurePostAllowed() {
+  function setRoute(hash, replace) {
+    if (!hash) return;
+    if ((location.hash || "") === hash) {
+      closePlayer();
+      syncRoute();
+      return;
+    }
+    if (replace) {
+      history.replaceState(history.state, "", hash);
+      syncRoute();
+      return;
+    }
+    location.hash = hash;
+  }
+
+  async function ensurePostAllowed(replace) {
     const id = clientIdentity();
     if (!id || !id.identity) {
-      if (parseRoute().view !== "publish") location.hash = "#/publish";
+      if (parseRoute().view !== "publish") setRoute("#/publish", replace);
+      return false;
+    }
+    const ext = await requestExtensionIdentity(2000);
+    const yda = (ext && ext.yadacoinAddress) || id.identity;
+    if (!yda) {
+      if (parseRoute().view !== "publish") setRoute("#/publish", replace);
       return false;
     }
     try {
       const res = await fetch(
-        "/explorer-get-balance?address=" + encodeURIComponent(id.identity),
+        "/explorer-get-balance?address=" + encodeURIComponent(yda),
         { credentials: "same-origin" }
       );
       const data = await res.json().catch(() => ({}));
       if (res.ok && Number(data.balance) > 0) return true;
     } catch (_) {}
-    if ((location.hash || "") !== "#/fund") location.hash = "#/fund";
+    if ((location.hash || "") !== "#/fund") setRoute("#/fund", replace);
     return false;
   }
 
-  async function goPost(fileType) {
-    const ok = await ensurePostAllowed();
+  async function goPost(fileType, replace) {
+    const ok = await ensurePostAllowed(replace);
     if (!ok) return;
-    openUpload(fileType || "");
+    openUpload(fileType || "", replace);
   }
 
-  function openUpload(fileType) {
+  function openUpload(fileType, replace) {
     const params = new URLSearchParams();
     if (fileType) params.set("type", fileType);
     const query = params.toString();
     const next = query ? `#/upload?${query}` : "#/upload";
-    if ((location.hash || "") === next) {
-      closePlayer();
-      syncRoute();
-      return;
-    }
-    location.hash = next;
+    setRoute(next, replace);
   }
 
   editAvatar.addEventListener("click", () => goPost(PROFILE_PHOTO_TYPE));
@@ -3974,7 +4067,23 @@
     }
   }
 
-  async function fetchOwnAccount() {
+  async function fetchProfileByUsername(username) {
+    const name = String(username || "").trim().replace(/^@/, "");
+    if (!name) return null;
+    try {
+      const res = await fetch(
+        `${API_PROFILE}?username=${encodeURIComponent(name)}`,
+        { credentials: "same-origin" }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || data.status === false) return null;
+      return data.profile || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function fetchOperatorAccount() {
     try {
       const res = await fetch(API_ME, { credentials: "same-origin" });
       const data = await res.json().catch(() => ({}));
@@ -3988,6 +4097,18 @@
     } catch (_) {
       return null;
     }
+  }
+
+  async function fetchOwnAccount() {
+    const operator = await fetchOperatorAccount();
+    if (operator) return operator;
+    const client = clientIdentity();
+    const username = String((client && client.username) || "")
+      .trim()
+      .replace(/^@/, "");
+    if (!username) return null;
+    const profile = await fetchProfileByUsername(username);
+    return { username, profile, client: true };
   }
 
   async function refreshNavProfile() {
@@ -4673,7 +4794,15 @@
       setSigninMsg(signedIn ? "Signed in as @" + signedIn : "Signed in", "ok");
       if (signinUsername && signedIn) signinUsername.value = signedIn;
       void refreshNavProfile();
-      goPost("");
+      if ((location.hash || "").startsWith("#/publish")) {
+        await goPost("", true);
+      } else {
+        const name = signedIn || currentUsername();
+        setRoute(
+          name ? `#/@${encodeURIComponent(name)}` : "#/me",
+          true
+        );
+      }
     } catch (err) {
       const aborted =
         (err && err.name === "AbortError") ||
@@ -4701,7 +4830,7 @@
   if (fundBack) fundBack.addEventListener("click", leaveOverlay);
   uploadBack.addEventListener("click", leaveOverlay);
   composeSignin.addEventListener("click", () => {
-    location.hash = "#/me";
+    location.hash = "#/publish";
   });
   composeFile.addEventListener("change", () => {
     const file = composeFile.files && composeFile.files[0];
@@ -4807,7 +4936,7 @@
   }
 
   absorbStorageKey();
-  absorbBaseAddress().then(notePendingUnwrap);
+  absorbBaseAddress();
   loadMyBadges();
   loadReasons();
   loadLive();
