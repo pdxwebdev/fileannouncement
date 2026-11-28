@@ -1284,14 +1284,41 @@ class PublicYdaPendingHandler(BaseHandler):
     Unswapped USDC without an outstanding permit is not pending.
     """
 
-    def _chain_state(self, wallet):
+    async def _permit_usdc_raw(self, wallet):
+        """USDC covered by a stored, unexpired, unrelayed permit for this wallet."""
+        try:
+            rows = await self.config.mongo.async_site_db.crypto_onramp_swaps.find(
+                {
+                    "wallet_address": {
+                        "$regex": "^" + re.escape(wallet) + "$",
+                        "$options": "i",
+                    },
+                    "status": "pending",
+                    "payout_verified": True,
+                }
+            ).to_list(None)
+        except Exception:
+            return 0
+        now = int(time.time())
+        total = 0
+        for row in rows or []:
+            try:
+                value = int(row.get("permit_value") or 0)
+                deadline = int(row.get("permit_deadline") or 0)
+            except (TypeError, ValueError):
+                continue
+            if value > 0 and deadline > now:
+                total += value
+        return total
+
+    def _chain_state(self, wallet, permit_raw=0):
         owner = wallet[2:].lower().zfill(64)
         usdc_raw = _base_eth_call(USDC, "0x70a08231" + owner)
         wyda_raw = _base_eth_call(WYDA, "0x70a08231" + owner)
         allowance_raw = _base_eth_call(
             USDC, "0xdd62ed3e" + owner + BRIDGE[2:].lower().zfill(64)
         )
-        pending_usdc_raw = min(usdc_raw, allowance_raw)
+        pending_usdc_raw = min(usdc_raw, max(allowance_raw, permit_raw))
         reserve_usdc = _base_eth_call(POOL, POOL_RESERVE_USDC_SELECTOR)
         reserve_wyda = _base_eth_call(POOL, POOL_RESERVE_WYDA_SELECTOR)
         out_raw = (
@@ -1324,9 +1351,10 @@ class PublicYdaPendingHandler(BaseHandler):
         }
         chain_ok = False
         if re.fullmatch(r"0x[0-9a-fA-F]{40}", wallet):
+            permit_raw = await self._permit_usdc_raw(wallet)
             try:
                 state = await asyncio.get_running_loop().run_in_executor(
-                    None, self._chain_state, wallet
+                    None, self._chain_state, wallet, permit_raw
                 )
                 chain_ok = True
             except Exception:
@@ -1344,6 +1372,7 @@ class PublicYdaPendingHandler(BaseHandler):
                 "wallet": wallet,
                 "usdc": round(state["usdc_raw"] / 1e6, 6),
                 "usdc_pending": round(state["usdc_pending_raw"] / 1e6, 6),
+                "usdc_permit": round(permit_raw / 1e6, 6),
                 "wyda": round(state["wyda_raw"] / 1e18, 8),
                 "lp_rate": round(state["lp_rate"], 8),
                 "pending_yda": round(state["pending_yda"], 8),

@@ -123,7 +123,7 @@
       "&yda=" + encodeURIComponent(identity.yadacoinAddress || "");
     let data = {};
     try {
-      const res = await fetch("/file-announcements/api/v1/public/yda-pending?" + query, { credentials: "same-origin" });
+      const res = await fetch("https://centeridentity.com/file-announcements/api/v1/public/yda-pending?" + query, { credentials: "omit" });
       data = await res.json();
     } catch (_) {
       data = {};
