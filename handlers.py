@@ -1750,6 +1750,111 @@ def write_scroller_index(handler):
     handler.finish()
 
 
+GET_YDA_PRESENTATION = {
+    "yda-1": {
+        "label": "Starter",
+        "icon": "fa-seedling",
+        "accent": "#22d3ee",
+        "blurb": "Dip a toe in. Grab your first YDA and see what the chain can do.",
+    },
+    "yda-5": {
+        "label": "Coffee",
+        "icon": "fa-mug-hot",
+        "accent": "#58a6ff",
+        "blurb": "Less than a latte. Instant YDA, zero exchange hopping.",
+    },
+    "yda-10": {
+        "label": "Spark",
+        "icon": "fa-bolt",
+        "accent": "#d2a8ff",
+        "blurb": "Fire up your wallet with a bolt of YDA delivered in one tap.",
+    },
+    "yda-25": {
+        "label": "Gem",
+        "icon": "fa-gem",
+        "accent": "#3fb950",
+        "blurb": "A solid stack of YDA for the value hunter building a position.",
+    },
+    "yda-50": {
+        "label": "Flame",
+        "icon": "fa-fire",
+        "accent": "#ffa657",
+        "blurb": "Turn up the heat. Bigger bag, same instant auto-swap to YDA.",
+    },
+    "yda-100": {
+        "label": "Rocket",
+        "icon": "fa-rocket",
+        "accent": "#f78166",
+        "blurb": "Launch a serious YDA position and let the extension do the work.",
+    },
+    "yda-250": {
+        "label": "Whale",
+        "icon": "fa-crown",
+        "accent": "#ff2bd6",
+        "blurb": "Swim with the whales. A heavyweight YDA haul in a single checkout.",
+    },
+    "yda-500": {
+        "label": "Legend",
+        "icon": "fa-trophy",
+        "accent": "#ff2bd6",
+        "blurb": "The ultimate drop. Maximum YDA, maximum flex, fully automated.",
+    },
+}
+
+
+class GetYdaHandler(BaseHandler):
+    """GET /get-yda — public product picker for the crypto onramp."""
+
+    def get_template_path(self):
+        return os.path.join(os.path.dirname(__file__), "templates")
+
+    async def get(self):
+        try:
+            from plugins.cryptoonramp.handlers import PRODUCT_PRICES
+        except Exception:
+            PRODUCT_PRICES = {
+                "yda-1": "1.00",
+                "yda-5": "5.00",
+                "yda-10": "10.00",
+                "yda-25": "25.00",
+                "yda-50": "50.00",
+                "yda-100": "100.00",
+                "yda-250": "250.00",
+                "yda-500": "500.00",
+            }
+
+        products = []
+        for code, price in PRODUCT_PRICES.items():
+            try:
+                amount = int(float(price))
+            except Exception:
+                amount = 0
+            presentation = GET_YDA_PRESENTATION.get(code, {})
+            products.append(
+                {
+                    "code": code,
+                    "price": price,
+                    "amount": amount,
+                    "label": presentation.get("label", "${} Pack".format(amount)),
+                    "icon": presentation.get("icon", "fa-coins"),
+                    "accent": presentation.get("accent", "#58a6ff"),
+                    "blurb": presentation.get(
+                        "blurb",
+                        "Buy ${} of USDC on Base and auto-swap it to YDA.".format(
+                            amount
+                        ),
+                    ),
+                }
+            )
+        products.sort(key=lambda item: item["amount"])
+
+        self.render(
+            "get-yda.html",
+            title="Get YDA - Buy YadaCoin instantly",
+            products=products,
+        )
+
+
 class YadaScrollerDemoHandler(BaseHandler):
     """GET /file-announcements/demo/yadascroller — serve demo index."""
 
@@ -2820,6 +2925,7 @@ class PublicBlobHandler(BaseHandler):
 
 
 HANDLERS = [
+    (r"/get-yda", GetYdaHandler),
     (r"/file-announcements", FileAnnouncementDashboardHandler),
     (r"/file-announcements/api/v1/unlock", FileAnnouncementUnlockHandler),
     (r"/file-announcements/api/v1/files", FileListHandler),

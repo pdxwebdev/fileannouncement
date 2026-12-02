@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
+  <title>{{ title }}</title>
+  <meta name="description" content="Buy YadaCoin instantly. Pick a pack and auto-swap USDC to YDA.">
+  <link rel="icon" type="image/png" href="/file-announcements/demo/yadascroller/yadalogo200.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+</head>
+
+<body class="gyda-page">
+  <header class="gyda-nav" role="banner">
+    <div class="gyda-nav-container">
+      <div class="gyda-nav-row">
+        <a class="gyda-brand" href="/">
+          <img src="/file-announcements/demo/yadascroller/yadalogo200.png" alt="YadaCoin" />
+          <span class="gyda-wordmark">YadaCoin</span>
+        </a>
+        <nav class="gyda-links" aria-label="Main">
+          <a href="/ai-agent-auth" target="_blank" rel="noopener noreferrer">AI Agent Auth</a>
+          <a href="/ecosystem">Ecosystem</a>
+          <a href="/#community">Community</a>
+          <a href="https://yadacoin.io/wallet" target="_blank" rel="noopener noreferrer">Wallet</a>
+          <a href="/download">Download</a>
+          <a href="https://yadacoin.io/explorer" target="_blank" rel="noopener noreferrer">Explorer</a>
+          <a href="http://pool.yadacoin.io/" target="_blank" rel="noopener noreferrer">Pool</a>
+          <a href="/about">About</a>
+          <div class="gyda-dropdown" id="gyda-docs">
+            <button type="button" class="gyda-docs-btn" aria-haspopup="true" aria-expanded="false">
+              Docs
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gyda-chevron"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+            <div class="gyda-menu" role="menu">
+              <a href="/setup-masternodes" role="menuitem">Setup Masternodes</a>
+              <a href="/wallet-guide" role="menuitem">Create a Wallet</a>
+              <a href="/pool-guide" role="menuitem">Join a Pool</a>
+              <a href="/guide" role="menuitem">Solo Mine</a>
+              <a href="/guide-create-pool" role="menuitem">Setup a Pool</a>
+              <a href="/guide-setup-hiveos" role="menuitem">Setup Hive OS</a>
+              <a href="/wrap-guide" role="menuitem">Wrap Tokens</a>
+              <a href="/hardware-wallet-guide" role="menuitem">Hardware Wallet Guide</a>
+            </div>
+          </div>
+        </nav>
+        <button type="button" class="gyda-burger" id="gyda-burger" aria-label="Toggle menu" aria-expanded="false">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gyda-menu-icon"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <nav class="gyda-mobile" id="gyda-mobile" aria-label="Mobile" hidden>
+        <a href="/ai-agent-auth" target="_blank" rel="noopener noreferrer">AI Agent Auth</a>
+        <a href="/ecosystem">Ecosystem</a>
+        <a href="/#community">Community</a>
+        <a href="https://yadacoin.io/wallet" target="_blank" rel="noopener noreferrer">Wallet</a>
+        <a href="/download">Download</a>
+        <a href="https://yadacoin.io/explorer" target="_blank" rel="noopener noreferrer">Explorer</a>
+        <a href="http://pool.yadacoin.io/" target="_blank" rel="noopener noreferrer">Pool</a>
+        <a href="/about">About</a>
+        <a href="/setup-masternodes">Docs: Setup Masternodes</a>
+        <a href="/wallet-guide">Docs: Create a Wallet</a>
+        <a href="/pool-guide">Docs: Join a Pool</a>
+        <a href="/guide">Docs: Solo Mine</a>
+        <a href="/guide-create-pool">Docs: Setup a Pool</a>
+        <a href="/guide-setup-hiveos">Docs: Setup Hive OS</a>
+        <a href="/wrap-guide">Docs: Wrap Tokens</a>
+        <a href="/hardware-wallet-guide">Docs: Hardware Wallet Guide</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="main">
+      <section class="module gyda-section" id="get-yda">
+        <div class="gyda-orbs" aria-hidden="true">
+          <span class="gyda-orb gyda-orb-pink"></span>
+          <span class="gyda-orb gyda-orb-cyan"></span>
+          <span class="gyda-orb gyda-orb-violet"></span>
+        </div>
+
+        <div class="gyda-hero">
+          <span class="gyda-kicker"><i class="fas fa-bolt"></i> Instant onramp</span>
+          <h1 class="gyda-title">Get <span class="gyda-title-grad">YDA</span></h1>
+          <p class="gyda-sub">
+            Buy USDC on Base and let your <strong>Yada Password</strong> extension
+            auto-swap it to YadaCoin. No exchange account, no order book, no waiting.
+          </p>
+          <div class="gyda-hero-pills">
+            <span class="gyda-hero-pill"><i class="fas fa-shield-halved"></i> Non-custodial</span>
+            <span class="gyda-hero-pill"><i class="fas fa-wand-magic-sparkles"></i> Auto-swap to YDA</span>
+            <span class="gyda-hero-pill"><i class="fas fa-lock"></i> Powered by Stripe</span>
+          </div>
+        </div>
+
+        <div class="gyda-grid">
+          {% for p in products %}
+          <a class="gyda-card{% if p['amount'] >= 500 %} gyda-card-featured{% end %}"
+             href="https://centeridentity.com/crypto-onramp?product_code={{ p['code'] }}&show_yda=1"
+             style="--accent: {{ p['accent'] }};">
+            <span class="gyda-card-bar"></span>
+            {% if p['amount'] >= 500 %}<span class="gyda-badge">Best value</span>{% end %}
+            <span class="gyda-icon"><i class="fas {{ 'fa-trophy' if p['code'] == 'yda-500' else p['icon'] }}"></i></span>
+            <span class="gyda-label">{{ p['label'] }}</span>
+            <span class="gyda-price"><span class="gyda-dollar">$</span>{{ p['amount'] }}</span>
+            <span class="gyda-symbol"><i class="fas fa-coins"></i> YDA</span>
+            <span class="gyda-blurb">{{ p['blurb'] }}</span>
+            <span class="gyda-cta">Buy ${{ p['amount'] }} <i class="fas fa-arrow-right"></i></span>
+          </a>
+          {% end %}
+        </div>
+
+        <div class="gyda-how">
+          <h2 class="gyda-how-title">How it works</h2>
+          <div class="gyda-steps">
+            <div class="gyda-step">
+              <span class="gyda-step-num">1</span>
+              <span class="gyda-step-icon"><i class="fas fa-hand-pointer"></i></span>
+              <h3>Pick a pack</h3>
+              <p>Choose any amount above and hit buy. You are buying USDC on Base.</p>
+            </div>
+            <div class="gyda-step">
+              <span class="gyda-step-num">2</span>
+              <span class="gyda-step-icon"><i class="fas fa-credit-card"></i></span>
+              <h3>Check out fast</h3>
+              <p>Stripe handles payment securely. No account juggling, no waiting rooms.</p>
+            </div>
+            <div class="gyda-step">
+              <span class="gyda-step-num">3</span>
+              <span class="gyda-step-icon"><i class="fas fa-arrows-rotate"></i></span>
+              <h3>Auto-swap</h3>
+              <p>Your Yada Password extension swaps USDC into YDA and drops it in your wallet.</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="gyda-footnote">
+          <i class="fas fa-circle-info"></i>
+          Every pack converts to YDA automatically. Amounts are in USD and settled as USDC on Base
+          before the swap.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="gyda-footer">
+    <div class="gyda-footer-inner">
+      <div class="gyda-footer-brand">
+        <a class="gyda-footer-logo" href="/">YadaCoin</a>
+        <p>Buy YDA instantly with USDC on Base. Powered by your Yada Password extension.</p>
+      </div>
+      <div class="gyda-footer-links">
+        <a href="https://yadacoin.io/explorer" target="_blank" rel="noopener noreferrer">Explorer</a>
+        <a href="https://yadacoin.io/wallet" target="_blank" rel="noopener noreferrer">Wallet</a>
+        <a href="http://pool.yadacoin.io/" target="_blank" rel="noopener noreferrer">Pool</a>
+        <a href="https://yadacoin.io/about" target="_blank" rel="noopener noreferrer">About</a>
+        <a href="https://github.com/pdxwebdev/yadacoin" target="_blank" rel="noopener noreferrer"><i class="fab fa-github"></i> GitHub</a>
+        <a href="https://discord.gg/JEDJaFS" target="_blank" rel="noopener noreferrer"><i class="fab fa-discord"></i> Discord</a>
+      </div>
+    </div>
+    <p class="gyda-footer-copy">&copy; 2009 - 2026 YadaCoin. All Rights Reserved.</p>
+  </footer>
+
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: #0d1117 !important;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    img {
+      max-width: 100%;
+    }
+
+    body.gyda-page .main,
+    body.gyda-page .module {
+      background-color: transparent !important;
+      background-image: none !important;
+    }
+
+    body.gyda-page {
+      margin: 0;
+      overflow-x: hidden;
+      font-family: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: #0d1117 !important;
+      background-image:
+        radial-gradient(ellipse 70% 32% at 50% -8%, rgba(255, 43, 214, 0.16), transparent 55%),
+        radial-gradient(ellipse 40% 24% at 100% 0%, rgba(34, 211, 238, 0.10), transparent 46%) !important;
+      background-attachment: fixed !important;
+      color: #c9d1d9;
+    }
+
+    body.gyda-page button,
+    body.gyda-page input,
+    body.gyda-page textarea,
+    body.gyda-page select {
+      font-family: inherit;
+    }
+
+    .gyda-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(9, 9, 11, 0.8);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid #27272a;
+    }
+
+    .gyda-nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .gyda-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .gyda-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none !important;
+    }
+    .gyda-brand img {
+      height: 40px;
+      width: 40px;
+      display: block;
+    }
+    .gyda-wordmark {
+      font-family: "Open Sans", sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #8b5cf6, #a855f7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gyda-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .gyda-links > a,
+    .gyda-docs-btn {
+      font-family: "Open Sans", sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: #a1a1aa;
+      text-decoration: none !important;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.2s ease;
+      line-height: 1;
+    }
+    .gyda-links > a:hover,
+    .gyda-docs-btn:hover {
+      color: #8b5cf6;
+    }
+    .gyda-chevron {
+      height: 16px;
+      width: 16px;
+      transition: transform 0.2s ease;
+    }
+
+    .gyda-dropdown {
+      position: relative;
+    }
+    .gyda-dropdown.open .gyda-chevron {
+      transform: rotate(180deg);
+    }
+    .gyda-menu {
+      position: absolute;
+      top: calc(100% + 12px);
+      right: 0;
+      min-width: 230px;
+      padding: 8px;
+      border-radius: 12px;
+      background: #131316;
+      border: 1px solid #27272a;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+    .gyda-dropdown.open .gyda-menu,
+    .gyda-dropdown:hover .gyda-menu {
+      display: block;
+    }
+    .gyda-menu a {
+      display: block;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #a1a1aa;
+      text-decoration: none !important;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .gyda-menu a:hover {
+      background: #1f1f23;
+      color: #f0f6fc;
+    }
+
+    .gyda-burger {
+      display: none;
+      padding: 8px;
+      background: none;
+      border: 0;
+      color: #a1a1aa;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .gyda-burger:hover { color: #8b5cf6; }
+    .gyda-menu-icon { height: 24px; width: 24px; display: block; }
+
+    .gyda-mobile {
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 0 16px;
+      border-top: 1px solid #27272a;
+    }
+    .gyda-mobile a {
+      padding: 10px 4px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #a1a1aa;
+      text-decoration: none !important;
+      border-radius: 8px;
+    }
+    .gyda-mobile a:hover { color: #8b5cf6; }
+
+    @media (max-width: 767px) {
+      .gyda-links { display: none; }
+      .gyda-burger { display: inline-flex; }
+      .gyda-mobile.is-open { display: flex; }
+    }
+
+    .gyda-section {
+      position: relative;
+      padding: 110px 18px 40px;
+      overflow: hidden;
+      background: transparent !important;
+    }
+
+    .gyda-orbs {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .gyda-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.5;
+      animation: gyda-float 12s ease-in-out infinite;
+    }
+    .gyda-orb-pink { width: 340px; height: 340px; background: #ff2bd6; top: 40px; left: -80px; }
+    .gyda-orb-cyan { width: 280px; height: 280px; background: #22d3ee; top: 220px; right: -60px; animation-delay: -4s; }
+    .gyda-orb-violet { width: 240px; height: 240px; background: #7c3aed; bottom: -60px; left: 40%; animation-delay: -8s; }
+
+    @keyframes gyda-float {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(0, -26px, 0) scale(1.08); }
+    }
+
+    .gyda-hero {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin: 0 auto 44px;
+      text-align: center;
+    }
+
+    .gyda-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #22d3ee;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.2);
+      margin-bottom: 20px;
+    }
+
+    .gyda-title {
+      font-family: "Open Sans", "Roboto Condensed", sans-serif;
+      font-weight: 800;
+      font-size: clamp(46px, 8vw, 82px);
+      line-height: 1.02;
+      margin: 0 0 18px;
+      color: #f0f6fc;
+      letter-spacing: -0.02em;
+    }
+
+    .gyda-title-grad {
+      background: linear-gradient(100deg, #ff2bd6 0%, #d2a8ff 42%, #22d3ee 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(255, 43, 214, 0.35));
+    }
+
+    .gyda-sub {
+      font-size: clamp(16px, 2vw, 19px);
+      line-height: 1.6;
+      color: #8b949e;
+      margin: 0 auto 24px;
+      max-width: 620px;
+    }
+    .gyda-sub strong { color: #c9d1d9; }
+
+    .gyda-hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .gyda-hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #c9d1d9;
+      background: rgba(22, 27, 34, 0.85);
+      border: 1px solid #30363d;
+    }
+    .gyda-hero-pill i { color: #58a6ff; }
+
+    .gyda-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+      gap: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .gyda-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 24px 22px 20px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #1b222c 0%, #161b22 100%);
+      border: 1px solid #30363d;
+      text-decoration: none !important;
+      color: #c9d1d9;
+      overflow: hidden;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .gyda-card:hover,
+    .gyda-card:focus {
+      transform: translateY(-7px);
+      border-color: var(--accent);
+      box-shadow:
+        0 0 0 1px var(--accent),
+        0 18px 46px rgba(0, 0, 0, 0.5),
+        0 0 46px -8px var(--accent);
+      text-decoration: none;
+    }
+
+    .gyda-card-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.9;
+    }
+
+    .gyda-badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #06080d;
+      background: linear-gradient(90deg, #ff2bd6, #22d3ee);
+      padding: 5px 10px;
+      border-radius: 999px;
+      box-shadow: 0 0 18px rgba(255, 43, 214, 0.5);
+    }
+
+    .gyda-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      font-size: 22px;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      box-shadow: 0 0 24px -6px var(--accent);
+      margin-bottom: 16px;
+      transition: transform 0.22s ease;
+    }
+    .gyda-card:hover .gyda-icon { transform: scale(1.12) rotate(-4deg); }
+
+    .gyda-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .gyda-price {
+      font-family: "Open Sans", sans-serif;
+      font-weight: 800;
+      font-size: 46px;
+      line-height: 1;
+      color: #f0f6fc;
+      letter-spacing: -0.03em;
+    }
+    .gyda-dollar {
+      font-size: 24px;
+      vertical-align: super;
+      color: var(--accent);
+      margin-right: 1px;
+    }
+
+    .gyda-symbol {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #8b949e;
+      margin: 6px 0 14px;
+    }
+    .gyda-symbol i { color: var(--accent); }
+
+    .gyda-blurb {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #8b949e;
+      margin-bottom: 18px;
+      flex: 1;
+    }
+
+    .gyda-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      justify-content: center;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #06080d;
+      background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #22d3ee));
+      box-shadow: 0 8px 22px -8px var(--accent);
+      transition: gap 0.2s ease, filter 0.2s ease;
+    }
+    .gyda-card:hover .gyda-cta { gap: 13px; filter: brightness(1.08); }
+
+    .gyda-card-featured {
+      border-color: rgba(255, 43, 214, 0.55);
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(255, 43, 214, 0.14), transparent 70%),
+        linear-gradient(180deg, #1b222c 0%, #161b22 100%);
+      box-shadow: 0 0 0 1px rgba(255, 43, 214, 0.25), 0 0 60px -16px rgba(255, 43, 214, 0.6);
+    }
+    @media (min-width: 760px) {
+      .gyda-card-featured {
+        grid-column: span 2;
+        align-items: center;
+        text-align: center;
+        padding: 34px 28px;
+      }
+      .gyda-card-featured .gyda-icon { width: 66px; height: 66px; font-size: 28px; }
+      .gyda-card-featured .gyda-price { font-size: 66px; }
+      .gyda-card-featured .gyda-cta { max-width: 320px; }
+    }
+
+    .gyda-how {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 70px auto 0;
+      text-align: center;
+    }
+
+    .gyda-how-title {
+      font-family: "Open Sans", sans-serif;
+      font-weight: 800;
+      font-size: clamp(28px, 4vw, 40px);
+      color: #f0f6fc;
+      margin: 0 0 34px;
+    }
+
+    .gyda-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .gyda-step {
+      position: relative;
+      padding: 30px 22px 24px;
+      border-radius: 14px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      text-align: left;
+    }
+
+    .gyda-step-num {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1;
+      color: rgba(255, 255, 255, 0.06);
+    }
+
+    .gyda-step-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      font-size: 20px;
+      color: #22d3ee;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      margin-bottom: 16px;
+    }
+
+    .gyda-step h3 {
+      font-family: "Open Sans", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #f0f6fc;
+      margin: 0 0 8px;
+    }
+    .gyda-step p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #8b949e;
+      margin: 0;
+    }
+
+    .gyda-footnote {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 44px auto 0;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #8b949e;
+    }
+    .gyda-footnote i { color: #58a6ff; margin-right: 6px; }
+
+    .gyda-footer {
+      position: relative;
+      z-index: 1;
+      margin-top: 40px;
+      padding: 40px 18px 28px;
+      border-top: 1px solid #30363d;
+      background: rgba(13, 17, 23, 0.6);
+    }
+    .gyda-footer-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .gyda-footer-brand { max-width: 360px; }
+    .gyda-footer-logo {
+      font-family: "Open Sans", sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: #f0f6fc;
+      text-decoration: none !important;
+    }
+    .gyda-footer-brand p {
+      margin: 10px 0 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #8b949e;
+    }
+    .gyda-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+    }
+    .gyda-footer-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: #a1a1aa;
+      text-decoration: none !important;
+      transition: color 0.2s ease;
+    }
+    .gyda-footer-links a:hover { color: #22d3ee; }
+    .gyda-footer-links i { color: #58a6ff; }
+    .gyda-footer-copy {
+      max-width: 1100px;
+      margin: 26px auto 0;
+      font-size: 12px;
+      color: #6e7681;
+      text-align: center;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gyda-orb { animation: none; }
+      .gyda-card, .gyda-icon, .gyda-cta { transition: none; }
+    }
+  </style>
+  <script>
+    (function () {
+      var burger = document.getElementById("gyda-burger");
+      var mobile = document.getElementById("gyda-mobile");
+      if (burger && mobile) {
+        burger.addEventListener("click", function () {
+          var open = mobile.classList.toggle("is-open");
+          mobile.hidden = !open;
+          burger.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+      }
+      var docs = document.getElementById("gyda-docs");
+      if (docs) {
+        var btn = docs.querySelector(".gyda-docs-btn");
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var open = docs.classList.toggle("open");
+          btn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        document.addEventListener("click", function (e) {
+          if (!docs.contains(e.target)) {
+            docs.classList.remove("open");
+            btn.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+
+</html>
