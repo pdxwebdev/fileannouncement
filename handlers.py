@@ -63,12 +63,13 @@ DEMO_DIR = os.path.join(os.path.dirname(__file__), "demos", "yadascrollerdemo")
 
 # Public chain reads backing the demo balance card. These are public on-chain
 # addresses, not onramp credentials: USDC, YadaCoin, the bridge that pulls
-# permitted USDC, and the USDC/WYDA pool used for the pending quote.
+# permitted USDC, and the Uniswap V2 adapter used for the pending quote.
 BASE_RPC = "https://base.rpc.blxrbdn.com"
 USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
 WYDA = "0x1E9c172610b6251A1e3Bf916b9Ea47f506072651"
 BRIDGE = "0x762D33a4cc7cCd3102028eab25D1Fb73Beae5cB2"
-POOL = "0x7beCd9Bbe91DE47eD60da5DE70eb280f947Dd44B"
+UNISWAP_V2_PAIR = "0xcC9EDbc800EF150bd302c2f52Ce689918171760F"
+POOL = "0x9bBC288388AF2715f72058B2191Ed7fAFB5EC75F"
 POOL_RESERVE_USDC_SELECTOR = "0x5eb94d2a"
 POOL_RESERVE_WYDA_SELECTOR = "0x80cf21ce"
 
