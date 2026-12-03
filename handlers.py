@@ -1793,6 +1793,12 @@ GET_YDA_PRESENTATION = {
         "accent": "#ff2bd6",
         "blurb": "Swim with the whales. A heavyweight YDA haul in a single checkout.",
     },
+    "yda-400": {
+        "label": "Titan",
+        "icon": "fa-medal",
+        "accent": "#ff2bd6",
+        "blurb": "Go beyond the whale. A titan-sized YDA position in one checkout.",
+    },
     "yda-500": {
         "label": "Legend",
         "icon": "fa-trophy",
@@ -1820,6 +1826,7 @@ class GetYdaHandler(BaseHandler):
                 "yda-50": "50.00",
                 "yda-100": "100.00",
                 "yda-250": "250.00",
+                "yda-400": "400.00",
                 "yda-500": "500.00",
             }
 
