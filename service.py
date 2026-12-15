@@ -30,7 +30,13 @@ from yadacoin.core.fileannouncement import (
     normalize_price,
 )
 from yadacoin.core.keyeventlog import KeyEventFlag, KeyEventLog, classify_key_event_flag
+from yadacoin.core import pqcrypto
+from yadacoin.core.chain import CHAIN
+from yadacoin.core.dualrotation import KELRotationElement
 from yadacoin.core.keyrotation import NodeKeyRotationManager, derive_secure_path
+from yadacoin.core.pqaddress import is_pq_address
+from yadacoin.core.pqkeychain import pq_kel_key, pq_seed_from_material
+from yadacoin.core.pqv8 import build_pq_multi_rotation_txn
 from yadacoin.core.transaction import NotEnoughMoneyException, Transaction
 
 from . import paidstore, store
@@ -186,6 +192,13 @@ async def _broadcast(config, txn: Transaction):
             confirming.to_dict(),
             upsert=True,
         )
+    successor = getattr(txn, "v8_successor", None)
+    if successor is not None:
+        await config.mongo.async_db.miner_transactions.replace_one(
+            {"id": successor.transaction_signature},
+            successor.to_dict(),
+            upsert=True,
+        )
     peer = getattr(config, "peer", None)
     node_shared = getattr(config, "nodeShared", None)
     node_client = getattr(config, "nodeClient", None)
@@ -196,6 +209,9 @@ async def _broadcast(config, txn: Transaction):
         package = [txn]
         if confirming is not None:
             package.append(confirming)
+        successor = getattr(txn, "v8_successor", None)
+        if successor is not None:
+            package.append(successor)
         payload = (
             {"transactions": [item.to_dict() for item in package]}
             if len(package) > 1
@@ -214,6 +230,30 @@ async def _broadcast(config, txn: Transaction):
                     ] = payload
     except Exception as exc:
         app_log.warning("file announcement broadcast failed: %s", exc)
+
+
+def _pq_master(config, second_factor):
+    seed = _as_str(getattr(config, "seed", ""))
+    if not seed or not second_factor:
+        raise FileAnnouncementServiceError("missing seed/second factor for PQ KEL")
+    return pq_seed_from_material(seed, second_factor)
+
+
+def _pq_keys(config, second_factor, index, count=4):
+    master = _pq_master(config, second_factor)
+    return [
+        pq_kel_key(master, second_factor, index + offset) for offset in range(count)
+    ]
+
+
+def _pq_to_material(key):
+    private_key, public_key, address = key
+    return {
+        "private_key": private_key,
+        "public_key": public_key,
+        "public_key_hex": public_key.hex(),
+        "address": address,
+    }
 
 
 def _key_pub_addr(key):
@@ -452,6 +492,42 @@ async def _next_kel_signer(config):
         )
 
     target = latest.prerotated_key_hash
+
+    if target and is_pq_address(target):
+        master = _pq_master(config, second_factor)
+        hint = int(getattr(latest, "counter", 0) or 0)
+        found = None
+        for index in range(max(0, hint - 8), hint + 128):
+            key = pq_kel_key(master, second_factor, index)
+            if key[2] == target:
+                found = (index, key)
+                break
+        if found is None:
+            raise FileAnnouncementServiceError(
+                "cannot locate PQ KEL index for prerotated_key_hash"
+            )
+        index, signer_key = found
+        keys = _pq_keys(config, second_factor, index, 4)
+        inception_pkh = (
+            getattr(latest, "inception_public_key_hash", None) or kel[0].public_key_hash
+        )
+        return {
+            "pq_mode": True,
+            "pq_index": index,
+            "pq_signer": _pq_to_material(keys[0]),
+            "pq_child": _pq_to_material(keys[1]),
+            "pq_grandchild": _pq_to_material(keys[2]),
+            "pq_great_grandchild": _pq_to_material(keys[3]),
+            "signer_pub": signer_key[1].hex(),
+            "signer_addr": signer_key[2],
+            "prev_public_key_hash": latest.public_key_hash,
+            "inception_public_key_hash": inception_pkh,
+            "counter": int(getattr(latest, "counter", 0) or 0) + 1,
+            "tip_counter": int(getattr(latest, "counter", 0) or 0),
+            "latest_tip_pkh": target,
+            "second_factor": second_factor,
+        }
+
     signer, signer_pub, signer_addr = None, None, None
 
     # Prefer the live kel_anchor when it already is the pre-committed next signer.
@@ -526,6 +602,13 @@ async def _sign_kel_txn(txn, priv_bytes, fee=0.0):
 
 async def _generate_txn(config, relationship, fee=0.0):
     """Build an UNCONFIRMED+CONFIRMING KEL pair so the announcement rotates the key."""
+    height = int(
+        getattr(getattr(config, "LatestBlock", None), "block", None).index
+        if getattr(getattr(config, "LatestBlock", None), "block", None)
+        else 0
+    )
+    if CHAIN.multi_rotation_fork_active(height):
+        return await _generate_v8_txn(config, relationship, fee)
     keys = await _next_kel_signer(config)
     child_pub, child_addr = _key_pub_addr(keys["child"])
     _gc_pub, gc_addr = _key_pub_addr(keys["grandchild"])
@@ -575,6 +658,121 @@ async def _generate_txn(config, relationship, fee=0.0):
     await _sign_kel_txn(confirming, keys["child"]["private_key"], fee=0.0)
 
     unconfirmed.confirming_txn = confirming
+    return unconfirmed
+
+
+async def _generate_v8_txn(config, relationship, fee=0.0):
+    """Height-gated v8 KEL rotation for file announcements."""
+    from types import SimpleNamespace
+
+    keys = await _next_kel_signer(config)
+    now = int(time.time())
+    if keys.get("pq_mode"):
+        tip = SimpleNamespace(
+            public_key_hash=keys["latest_tip_pkh"],
+            counter=keys["tip_counter"],
+            inception_public_key_hash=keys["inception_public_key_hash"],
+        )
+        txn = await build_pq_multi_rotation_txn(
+            tip=tip,
+            seed_material=_pq_master(config, keys["second_factor"]),
+            second_factor=keys["second_factor"],
+            outputs=[{"to": keys["pq_child"]["address"], "value": 0.0}],
+            rotations=2,
+            fee=0.0,
+            masternode_fee=0.0,
+            relationship=relationship,
+            txn_time=now,
+            start_index=keys["pq_index"],
+        )
+        txn.counter = keys["counter"]
+        return txn
+
+    sf = keys["second_factor"]
+    pq = _pq_keys(config, sf, keys["counter"], 4)
+    p0, p1, p2, p3 = pq
+    child = keys["child"]
+    child_pub, child_addr = _key_pub_addr(child)
+    inception_pkh = keys["inception_public_key_hash"]
+
+    unconfirmed = Transaction(
+        txn_time=now,
+        public_key=keys["signer_pub"],
+        outputs=[{"to": child_addr, "value": 0.0}],
+        inputs=[],
+        fee=float(fee or 0.0),
+        masternode_fee=0.0,
+        version=7,
+        prerotated_key_hash=child_addr,
+        twice_prerotated_key_hash=p0[2],
+        public_key_hash=keys["signer_addr"],
+        prev_public_key_hash=keys["prev_public_key_hash"],
+        relationship=relationship,
+        relationship_hash=_rel_hash(relationship),
+        rid="",
+        dh_public_key="",
+        counter=keys["counter"],
+        inception_public_key_hash=inception_pkh,
+    )
+    await _sign_kel_txn(unconfirmed, keys["signer"]["private_key"], fee=fee)
+
+    confirming = Transaction(
+        txn_time=now,
+        public_key=child_pub,
+        outputs=[{"to": p0[2], "value": 0.0}],
+        inputs=[],
+        fee=0.0,
+        masternode_fee=0.0,
+        version=7,
+        prerotated_key_hash=p0[2],
+        twice_prerotated_key_hash=p1[2],
+        public_key_hash=child_addr,
+        prev_public_key_hash=keys["signer_addr"],
+        relationship="",
+        relationship_hash="",
+        rid="",
+        dh_public_key="",
+        counter=keys["counter"] + 1,
+        inception_public_key_hash=inception_pkh,
+    )
+    await _sign_kel_txn(confirming, child["private_key"], fee=0.0)
+
+    rotations = [
+        KELRotationElement(
+            public_key_hash=p0[2],
+            prerotated_key_hash=p1[2],
+            twice_prerotated_key_hash=p2[2],
+            public_key=p0[1].hex(),
+        ),
+        KELRotationElement(
+            public_key_hash=p1[2],
+            prerotated_key_hash=p2[2],
+            twice_prerotated_key_hash=p3[2],
+            public_key=p1[1].hex(),
+        ),
+    ]
+    successor = Transaction(
+        txn_time=now,
+        version=8,
+        public_key=p0[1].hex(),
+        pq_public_key=p0[1].hex(),
+        public_key_hash=p0[2],
+        prerotated_key_hash=p1[2],
+        twice_prerotated_key_hash=p2[2],
+        prev_public_key_hash=child_addr,
+        inception_public_key_hash=inception_pkh,
+        inputs=[],
+        outputs=[{"to": p1[2], "value": 0.0}],
+        counter=keys["counter"] + 2,
+        rotations=rotations,
+    )
+    successor.hash = await successor.generate_hash()
+    successor.transaction_signature = pqcrypto.mldsa_sign(
+        successor.hash.encode("utf-8"), p0[0]
+    )
+    rotations[1].signature = pqcrypto.mldsa_sign(successor.hash.encode("utf-8"), p1[0])
+    unconfirmed.confirming_txn = confirming
+    unconfirmed.v8_successor = successor
     return unconfirmed
 
 
@@ -907,9 +1105,9 @@ async def announce_content_takedown(
         "takedown_transaction": txn.to_dict(),
     }
     if getattr(txn, "confirming_txn", None) is not None:
-        result[
-            "takedown_confirming_transaction_id"
-        ] = txn.confirming_txn.transaction_signature
+        result["takedown_confirming_transaction_id"] = (
+            txn.confirming_txn.transaction_signature
+        )
 
     if local:
         if delete_backend and local.get("file_id"):
