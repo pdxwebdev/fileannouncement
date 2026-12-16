@@ -23,7 +23,16 @@ from tornado.iostream import StreamClosedError
 from tornado.log import app_log
 
 from plugins.keyrotation.handlers import KelUnlockHandler
-from plugins.yadapasswordsignin.handlers import redirect_to_signin
+
+try:
+    from plugins.yadapasswordsignin.handlers import redirect_to_signin
+except ImportError:  # optional companion plugin
+    from urllib.parse import quote
+
+    def redirect_to_signin(handler, next_path=""):
+        handler.redirect("/?next=" + quote(next_path or ""))
+
+
 from yadacoin.core.contenttakedown import TakedownReasonCode
 from yadacoin.http.base import BaseHandler
 
@@ -241,7 +250,7 @@ def _json_body(handler):
 
 async def _issuer_names(handler, gates=None) -> dict:
     """Map issuer signatures for these gates only. Does not scan every identity."""
-    from .credentials import looks_like_username
+    from yadacoin.verifier.credential_verifier import looks_like_username
 
     names = {}
     seen = set()
@@ -277,7 +286,7 @@ async def _operator_credential_badges(handler) -> list:
 
 async def _credential_blocked(handler, live, file_id: str = "") -> bool:
     """Deny a download when the announcement requires a W3C presentation."""
-    from .credentials import (
+    from yadacoin.verifier.credential_verifier import (
         PresentationError,
         credential_requirements,
         credentials_satisfy,
@@ -493,9 +502,8 @@ class FileListHandler(BaseFileAnnouncementHandler):
             return self._error(400, "thumbnail exceeds 512KB")
         if not title:
             return self._error(400, "title is required")
+        from yadacoin.verifier.credential_verifier import canonical_issuer
         from yadacoin.core.fileannouncement import normalize_required_credentials
-
-        from .credentials import canonical_issuer
 
         try:
             if isinstance(
@@ -867,7 +875,10 @@ async def _public_media_list(handler, match, search):
         if r.get("file_id")
         and (r.get("stream_url") or r.get("price") or r.get("thumbnail_url"))
     ]
-    from .credentials import badges_include_over18, is_adult_post
+    from yadacoin.verifier.credential_verifier import (
+        badges_include_over18,
+        is_adult_post,
+    )
 
     if not badges_include_over18(await _operator_credential_badges(handler)):
         results = [r for r in results if not is_adult_post(r)]

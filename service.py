@@ -35,7 +35,8 @@ from yadacoin.core.chain import CHAIN
 from yadacoin.core.dualrotation import KELRotationElement
 from yadacoin.core.keyrotation import NodeKeyRotationManager, derive_secure_path
 from yadacoin.core.pqaddress import is_pq_address
-from yadacoin.core.pqkeychain import pq_kel_key, pq_seed_from_material
+from yadacoin.core.pqcrypto import pq_seed_from_material
+from yadacoin.core.pqkeychain import pq_kel_key
 from yadacoin.core.pqv8 import build_pq_multi_rotation_txn
 from yadacoin.core.transaction import NotEnoughMoneyException, Transaction
 
