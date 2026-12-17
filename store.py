@@ -1113,7 +1113,6 @@ def _public_credential(txn: dict, source: str, block_time: int, names: dict):
     if not isinstance(cred, dict):
         return None
     subject = (cred.get("subject_username_signature") or "").strip()
-    issuer = (cred.get("issuer_username_signature") or "").strip()
     claim = (cred.get("claim") or "").strip()
     if not subject or not claim:
         return None
@@ -1125,6 +1124,11 @@ def _public_credential(txn: dict, source: str, block_time: int, names: dict):
     except (TypeError, ValueError):
         expires = 0
     vc = cred.get("vc") if isinstance(cred.get("vc"), dict) else {}
+    issuer = (cred.get("issuer_username_signature") or "").strip()
+    if not issuer:
+        vc_issuer = vc.get("issuer")
+        if isinstance(vc_issuer, str) and vc_issuer.startswith("did:yadacoin:"):
+            issuer = vc_issuer[len("did:yadacoin:") :].strip()
     return {
         "transaction_id": tid,
         "claim": claim,

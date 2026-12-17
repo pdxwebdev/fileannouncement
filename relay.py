@@ -82,7 +82,7 @@ async def handle_paid_media(rpc, body, stream):
     pay_to = str((live or {}).get("public_key_hash") or "")
     file_id = str((live or {}).get("file_id") or "")
     credential_ok = True
-    from .credentials import (
+    from yadacoin.verifier.credential_verifier import (
         PresentationError,
         credential_requirements,
         presentation_from_parts,
@@ -93,7 +93,7 @@ async def handle_paid_media(rpc, body, stream):
     if requirement_applies(live, file_id):
         names = {}
         try:
-            from .credentials import looks_like_username
+            from yadacoin.verifier.credential_verifier import looks_like_username
 
             for gate in credential_requirements(live):
                 issuer = str((gate or {}).get("issuer") or "").strip().lstrip("@")
